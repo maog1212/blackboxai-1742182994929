@@ -15,6 +15,8 @@ DEPLOY_MODE="${DEPLOY_MODE:-auto}"          # auto | docker | npm | source
 AI_PROVIDER="${AI_PROVIDER:-anthropic}"     # anthropic | openai | ollama
 AI_MODEL="${AI_MODEL:-}"
 API_KEY="${API_KEY:-}"
+ASSISTANT_NAME="${ASSISTANT_NAME:-Lobster}"
+CHANNELS="${CHANNELS:-webchat}"
 NVM_DIR_PATH="${NVM_DIR:-$HOME/.nvm}"
 NODE_MIN_VERSION=22
 
@@ -361,6 +363,7 @@ write_config() {
     "token": "$token"
   },
   "agent": {
+    "name": "$ASSISTANT_NAME",
     "model": "$model_str"
   },
   "channels": {},
@@ -369,6 +372,19 @@ write_config() {
   }
 }
 JSONEOF
+
+    # 写入 USER.md 个性化文件
+    if [ ! -f "$OPENCLAW_HOME/USER.md" ]; then
+        cat > "$OPENCLAW_HOME/USER.md" << USEREOF
+# 关于我
+我是 $ASSISTANT_NAME 的主人。
+
+## 偏好
+- 请用中文和我交流
+- 回答尽量简洁实用
+USEREOF
+        log "已生成 USER.md 个性化文件"
+    fi
 
     # 写入 API Key 到环境配置（如果提供）
     if [ -n "$API_KEY" ]; then
