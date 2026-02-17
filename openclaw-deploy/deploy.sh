@@ -354,24 +354,30 @@ write_config() {
         esac
     fi
 
-    # 写入 openclaw.json
+    # 写入 openclaw.json (v2026 格式)
     cat > "$OPENCLAW_HOME/openclaw.json" << JSONEOF
 {
   "gateway": {
     "port": $GATEWAY_PORT,
-    "auth": "token",
-    "token": "$token"
+    "mode": "local",
+    "auth": {
+      "mode": "token",
+      "token": "$token"
+    }
   },
-  "agent": {
-    "name": "$ASSISTANT_NAME",
-    "model": "$model_str"
+  "agents": {
+    "defaults": {
+      "model": {
+        "primary": "$model_str"
+      }
+    }
   },
-  "channels": {},
-  "workspace": {
-    "root": "$OPENCLAW_WORKSPACE"
-  }
+  "channels": {}
 }
 JSONEOF
+
+    # 用 openclaw doctor --fix 修复任何格式问题
+    openclaw doctor --fix 2>>"$OPENCLAW_LOG" || true
 
     # 写入 USER.md 个性化文件
     if [ ! -f "$OPENCLAW_HOME/USER.md" ]; then
