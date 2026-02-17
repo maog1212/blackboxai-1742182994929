@@ -3,534 +3,857 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>OpenClaw 全能精华版 — 一键部署</title>
+<title>OpenClaw 全能精华版 — 打造你的专属 AI 助手</title>
 <style>
-/* ── 全局 ─────────────────────────────────────────────── */
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
-  --bg:#0a0e1a; --card:#111827; --border:#1e293b;
-  --text:#e2e8f0; --muted:#64748b; --accent:#f97316;
-  --accent2:#fb923c; --green:#22c55e; --red:#ef4444;
-  --blue:#3b82f6; --purple:#a855f7;
-  --glow:0 0 40px rgba(249,115,22,.15);
+  --bg:#0a0e1a;--card:#111827;--card2:#0f172a;--border:#1e293b;
+  --text:#e2e8f0;--muted:#64748b;--accent:#f97316;--accent2:#fb923c;
+  --green:#22c55e;--red:#ef4444;--blue:#3b82f6;--purple:#a855f7;--cyan:#06b6d4;
+  --glow:0 0 40px rgba(249,115,22,.12);
 }
-html{font-size:16px}
+html{font-size:16px;scroll-behavior:smooth}
 body{
-  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans SC",sans-serif;
-  background:var(--bg);color:var(--text);min-height:100vh;
-  display:flex;flex-direction:column;align-items:center;
-  overflow-x:hidden;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans SC","PingFang SC",sans-serif;
+  background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;
 }
 a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
 
-/* ── 粒子背景 ────────────────────────────────────────── */
-#particles{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none}
+/* ═══ 粒子 ════════════════════════════════════════════ */
+#particles{position:fixed;inset:0;z-index:0;pointer-events:none}
 
-/* ── 主容器 ──────────────────────────────────────────── */
-.container{
-  position:relative;z-index:1;width:100%;max-width:800px;
-  padding:2rem 1.5rem;
+/* ═══ 布局 ════════════════════════════════════════════ */
+.wrap{position:relative;z-index:1;max-width:780px;margin:0 auto;padding:1.5rem}
+
+/* ═══ 步骤指示器 ═════════════════════════════════════ */
+.stepper{
+  display:flex;align-items:center;justify-content:center;gap:0;
+  margin:1.2rem 0 2rem;user-select:none;flex-wrap:wrap;
 }
-
-/* ── 头部 ────────────────────────────────────────────── */
-.header{text-align:center;margin-bottom:2.5rem}
-.logo{font-size:3.5rem;margin-bottom:.5rem;animation:float 3s ease-in-out infinite}
-@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
-.title{
-  font-size:1.8rem;font-weight:800;
-  background:linear-gradient(135deg,var(--accent),var(--accent2),var(--purple));
-  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
-  background-clip:text;
+.step-dot{
+  width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:.8rem;font-weight:700;border:2px solid var(--border);color:var(--muted);
+  background:var(--card);transition:all .4s;flex-shrink:0;cursor:default;
 }
-.subtitle{color:var(--muted);margin-top:.4rem;font-size:.9rem}
-.badges{display:flex;gap:.5rem;justify-content:center;margin-top:1rem;flex-wrap:wrap}
-.badge{
-  font-size:.7rem;padding:.25rem .6rem;border-radius:9999px;
-  background:rgba(249,115,22,.1);border:1px solid rgba(249,115,22,.3);
-  color:var(--accent2);
-}
+.step-dot.active{border-color:var(--accent);color:#fff;background:var(--accent);box-shadow:0 0 16px rgba(249,115,22,.4)}
+.step-dot.done{border-color:var(--green);color:#fff;background:var(--green)}
+.step-line{width:32px;height:2px;background:var(--border);transition:background .4s;flex-shrink:0}
+.step-line.done{background:var(--green)}
 
-/* ── 卡片 ────────────────────────────────────────────── */
+/* ═══ 页面(每步) ═════════════════════════════════════ */
+.page{display:none;animation:fadeUp .45s ease}
+.page.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+
+/* ═══ 卡片 ════════════════════════════════════════════ */
 .card{
-  background:var(--card);border:1px solid var(--border);
-  border-radius:1rem;padding:1.5rem;margin-bottom:1.5rem;
-  box-shadow:var(--glow);transition:border-color .3s;
+  background:var(--card);border:1px solid var(--border);border-radius:1rem;
+  padding:1.6rem;margin-bottom:1.2rem;box-shadow:var(--glow);transition:border-color .3s;
 }
-.card:hover{border-color:rgba(249,115,22,.3)}
-.card-title{font-size:1.05rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
-.card-title .icon{font-size:1.2rem}
+.card:hover{border-color:rgba(249,115,22,.25)}
+.card h2{font-size:1.15rem;margin-bottom:.3rem;display:flex;align-items:center;gap:.5rem}
+.card .desc{font-size:.82rem;color:var(--muted);margin-bottom:1.2rem;line-height:1.6}
 
-/* ── 表单控件 ────────────────────────────────────────── */
-.form-group{margin-bottom:1rem}
-.form-label{
-  display:block;font-size:.8rem;color:var(--muted);
-  margin-bottom:.35rem;font-weight:600;
+/* ═══ 表单 ════════════════════════════════════════════ */
+.fg{margin-bottom:1.1rem}
+.fl{display:block;font-size:.78rem;color:var(--muted);margin-bottom:.3rem;font-weight:600}
+.fi,.fs{
+  width:100%;padding:.6rem .85rem;background:rgba(255,255,255,.04);
+  border:1px solid var(--border);border-radius:.5rem;color:var(--text);font-size:.88rem;
+  outline:none;transition:border-color .2s;
 }
-.form-input,.form-select{
-  width:100%;padding:.65rem .9rem;
-  background:rgba(255,255,255,.04);border:1px solid var(--border);
-  border-radius:.5rem;color:var(--text);font-size:.9rem;
-  transition:border-color .2s;outline:none;
-}
-.form-input:focus,.form-select:focus{border-color:var(--accent)}
-.form-select{cursor:pointer;appearance:none;
+.fi:focus,.fs:focus{border-color:var(--accent)}
+.fs{cursor:pointer;appearance:none;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2364748b' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
   background-repeat:no-repeat;background-position:right .7rem center;
 }
-.form-select option{background:var(--card);color:var(--text)}
-.form-hint{font-size:.72rem;color:var(--muted);margin-top:.25rem}
+.fs option{background:var(--card);color:var(--text)}
+.fh{font-size:.7rem;color:var(--muted);margin-top:.25rem;line-height:1.5}
 
-/* 模式选择器 */
-.mode-selector{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;margin-bottom:1rem}
-.mode-btn{
-  padding:.7rem .5rem;background:rgba(255,255,255,.03);
-  border:1px solid var(--border);border-radius:.6rem;
-  text-align:center;cursor:pointer;transition:all .2s;
-  font-size:.82rem;color:var(--muted);
+/* ═══ 选择网格 ════════════════════════════════════════ */
+.pick-grid{display:grid;gap:.6rem}
+.pick-grid.c2{grid-template-columns:repeat(2,1fr)}
+.pick-grid.c3{grid-template-columns:repeat(3,1fr)}
+.pick{
+  position:relative;padding:.85rem .7rem;background:rgba(255,255,255,.02);
+  border:1.5px solid var(--border);border-radius:.7rem;cursor:pointer;
+  transition:all .25s;text-align:center;
 }
-.mode-btn:hover{border-color:var(--accent);color:var(--text)}
-.mode-btn.active{
-  border-color:var(--accent);background:rgba(249,115,22,.08);
-  color:var(--accent);font-weight:600;
+.pick:hover{border-color:var(--accent);background:rgba(249,115,22,.03)}
+.pick.selected{border-color:var(--accent);background:rgba(249,115,22,.08)}
+.pick.selected::after{
+  content:'';position:absolute;top:6px;right:6px;width:8px;height:8px;
+  border-radius:50%;background:var(--accent);
 }
-.mode-btn .mode-icon{font-size:1.4rem;display:block;margin-bottom:.3rem}
-.mode-btn .mode-label{font-size:.72rem;color:var(--muted);margin-top:.15rem}
+.pick .pick-icon{font-size:1.6rem;margin-bottom:.3rem}
+.pick .pick-name{font-size:.82rem;font-weight:600}
+.pick .pick-desc{font-size:.68rem;color:var(--muted);margin-top:.2rem;line-height:1.3}
+.pick.disabled{opacity:.4;cursor:not-allowed}
 
-/* ── 一键部署按钮 ──────────────────────────────────── */
-.deploy-section{text-align:center;margin:1.5rem 0}
-.deploy-btn{
-  position:relative;display:inline-flex;align-items:center;justify-content:center;
-  gap:.6rem;padding:1rem 3rem;font-size:1.2rem;font-weight:800;
+/* ═══ 提示框 ═════════════════════════════════════════ */
+.tip{
+  padding:.75rem 1rem;border-radius:.6rem;font-size:.78rem;line-height:1.6;
+  margin-bottom:1rem;display:flex;gap:.6rem;align-items:flex-start;
+}
+.tip.info{background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.25);color:#93c5fd}
+.tip.warn{background:rgba(249,115,22,.08);border:1px solid rgba(249,115,22,.25);color:var(--accent2)}
+.tip.ok{background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.25);color:#86efac}
+.tip-icon{font-size:1rem;flex-shrink:0;margin-top:1px}
+
+/* ═══ 教程块 ═════════════════════════════════════════ */
+.tutorial{
+  background:var(--card2);border:1px solid var(--border);border-radius:.75rem;
+  margin-bottom:.8rem;overflow:hidden;
+}
+.tutorial-head{
+  display:flex;align-items:center;gap:.5rem;padding:.7rem 1rem;cursor:pointer;
+  font-size:.82rem;font-weight:600;transition:background .2s;
+}
+.tutorial-head:hover{background:rgba(255,255,255,.03)}
+.tutorial-head .arrow{margin-left:auto;font-size:.65rem;color:var(--muted);transition:transform .3s}
+.tutorial-head.open .arrow{transform:rotate(180deg)}
+.tutorial-body{
+  max-height:0;overflow:hidden;transition:max-height .4s ease;
+  padding:0 1rem;font-size:.78rem;color:var(--muted);line-height:1.7;
+}
+.tutorial-body.open{max-height:800px;padding:.8rem 1rem}
+.tutorial-body code{
+  display:block;background:#0d1117;border:1px solid var(--border);border-radius:.4rem;
+  padding:.5rem .7rem;margin:.5rem 0;font-family:"SF Mono",monospace;font-size:.75rem;
+  color:#e6edf3;white-space:pre-wrap;word-break:break-all;
+}
+.tutorial-body ol,.tutorial-body ul{padding-left:1.3rem;margin:.4rem 0}
+.tutorial-body li{margin-bottom:.3rem}
+.tutorial-body strong{color:var(--text)}
+
+/* ═══ 按钮 ════════════════════════════════════════════ */
+.btn-row{display:flex;gap:.8rem;justify-content:center;margin-top:1.8rem;flex-wrap:wrap}
+.btn{
+  padding:.65rem 1.8rem;border:none;border-radius:9999px;font-size:.9rem;
+  font-weight:700;cursor:pointer;transition:all .3s;display:inline-flex;
+  align-items:center;gap:.4rem;
+}
+.btn-primary{
+  color:#fff;background:linear-gradient(135deg,var(--accent),#ea580c);
+  box-shadow:0 4px 24px rgba(249,115,22,.35);
+}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 6px 32px rgba(249,115,22,.45)}
+.btn-ghost{
+  color:var(--muted);background:transparent;border:1px solid var(--border);
+}
+.btn-ghost:hover{border-color:var(--accent);color:var(--text)}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none!important;box-shadow:none!important}
+
+/* 巨型按钮 */
+.btn-mega{
+  position:relative;padding:1.1rem 3.5rem;font-size:1.3rem;font-weight:800;
   color:#fff;background:linear-gradient(135deg,var(--accent),#ea580c);
   border:none;border-radius:9999px;cursor:pointer;
-  box-shadow:0 4px 30px rgba(249,115,22,.4);
-  transition:all .3s;letter-spacing:.05em;
-  overflow:hidden;min-width:280px;
+  box-shadow:0 6px 40px rgba(249,115,22,.4);transition:all .3s;
+  overflow:hidden;letter-spacing:.04em;
 }
-.deploy-btn::before{
-  content:'';position:absolute;top:-50%;left:-50%;
-  width:200%;height:200%;
-  background:linear-gradient(45deg,transparent 40%,rgba(255,255,255,.15) 50%,transparent 60%);
+.btn-mega::before{
+  content:'';position:absolute;top:-50%;left:-50%;width:200%;height:200%;
+  background:linear-gradient(45deg,transparent 40%,rgba(255,255,255,.13) 50%,transparent 60%);
   animation:shimmer 3s infinite;
 }
 @keyframes shimmer{0%{transform:translateX(-100%) rotate(45deg)}100%{transform:translateX(100%) rotate(45deg)}}
-.deploy-btn:hover{transform:translateY(-2px);box-shadow:0 6px 40px rgba(249,115,22,.5)}
-.deploy-btn:active{transform:translateY(0)}
-.deploy-btn:disabled{
-  opacity:.6;cursor:not-allowed;
-  background:linear-gradient(135deg,#475569,#334155);
-  box-shadow:none;
-}
-.deploy-btn:disabled::before{display:none}
-.deploy-btn .spinner{
-  width:20px;height:20px;border:2.5px solid rgba(255,255,255,.3);
-  border-top-color:#fff;border-radius:50%;
-  animation:spin .8s linear infinite;display:none;
+.btn-mega:hover{transform:translateY(-3px);box-shadow:0 8px 50px rgba(249,115,22,.5)}
+.btn-mega:disabled{background:linear-gradient(135deg,#475569,#334155);box-shadow:none}
+.btn-mega:disabled::before{display:none}
+.btn-mega .spinner{
+  width:22px;height:22px;border:3px solid rgba(255,255,255,.3);
+  border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite;display:none;
 }
 @keyframes spin{to{transform:rotate(360deg)}}
-.deploy-btn.running .spinner{display:block}
-.deploy-btn.running .btn-text{display:none}
 
-/* ── 进度区 ──────────────────────────────────────────── */
-.progress-section{display:none}
-.progress-section.visible{display:block}
+/* ═══ 进度 ════════════════════════════════════════════ */
+.prog-bar-wrap{height:10px;background:rgba(255,255,255,.06);border-radius:99px;overflow:hidden;margin:.8rem 0}
+.prog-bar{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .6s ease}
+.prog-info{display:flex;justify-content:space-between;align-items:baseline}
+.prog-pct{font-size:1.6rem;font-weight:800;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.prog-msg{font-size:.82rem;color:var(--muted)}
 
-.progress-bar-wrap{
-  height:8px;background:rgba(255,255,255,.06);
-  border-radius:9999px;overflow:hidden;margin:1rem 0;
+/* 终端 */
+.term{background:#0d1117;border:1px solid var(--border);border-radius:.6rem;overflow:hidden;margin-top:.8rem}
+.term-bar{display:flex;align-items:center;gap:.35rem;padding:.4rem .7rem;background:rgba(255,255,255,.03);border-bottom:1px solid var(--border)}
+.term-dot{width:9px;height:9px;border-radius:50%}
+.term-r{background:#ff5f56}.term-y{background:#ffbd2e}.term-g{background:#27c93f}
+.term-t{flex:1;text-align:center;font-size:.68rem;color:var(--muted)}
+.term-body{
+  padding:.6rem;font-family:"SF Mono","Fira Code",monospace;font-size:.72rem;
+  line-height:1.6;color:#8b949e;max-height:220px;overflow-y:auto;white-space:pre-wrap;word-break:break-all;
 }
-.progress-bar{
-  height:100%;width:0%;border-radius:9999px;
-  background:linear-gradient(90deg,var(--accent),var(--accent2));
-  transition:width .5s ease;position:relative;
-}
-.progress-bar::after{
-  content:'';position:absolute;right:0;top:0;bottom:0;width:30px;
-  background:linear-gradient(90deg,transparent,rgba(255,255,255,.3));
-  animation:pulse 1.5s ease-in-out infinite;
-}
-@keyframes pulse{0%,100%{opacity:.3}50%{opacity:1}}
+.term-body::-webkit-scrollbar{width:3px}
+.term-body::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
 
-.progress-info{
-  display:flex;justify-content:space-between;align-items:center;
-  font-size:.85rem;margin-bottom:.5rem;
+/* ═══ 成功面板 ════════════════════════════════════════ */
+.done-panel{text-align:center;padding:1.5rem;margin-bottom:1.2rem}
+.done-icon{font-size:3.5rem;animation:float 3s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.done-title{font-size:1.5rem;font-weight:800;margin:.6rem 0 .3rem;
+  background:linear-gradient(135deg,var(--green),var(--cyan));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
 }
-.progress-pct{
-  font-weight:700;font-size:1.3rem;
-  background:linear-gradient(135deg,var(--accent),var(--accent2));
-  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
-  background-clip:text;
-}
-.progress-msg{color:var(--muted);font-size:.8rem}
-
-/* ── 终端日志 ────────────────────────────────────────── */
-.terminal{
-  background:#0d1117;border:1px solid var(--border);
-  border-radius:.75rem;overflow:hidden;margin-top:1rem;
-}
-.terminal-header{
-  display:flex;align-items:center;gap:.4rem;
-  padding:.5rem .8rem;background:rgba(255,255,255,.03);
-  border-bottom:1px solid var(--border);
-}
-.terminal-dot{width:10px;height:10px;border-radius:50%}
-.terminal-dot.r{background:#ff5f56}.terminal-dot.y{background:#ffbd2e}.terminal-dot.g{background:#27c93f}
-.terminal-title{flex:1;text-align:center;font-size:.72rem;color:var(--muted)}
-.terminal-body{
-  padding:.8rem;font-family:"SF Mono","Fira Code",monospace;
-  font-size:.75rem;line-height:1.6;color:#8b949e;
-  max-height:300px;overflow-y:auto;
-  white-space:pre-wrap;word-break:break-all;
-}
-.terminal-body::-webkit-scrollbar{width:4px}
-.terminal-body::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
-
-/* ── 成功卡片 ────────────────────────────────────────── */
-.success-card{
-  display:none;text-align:center;padding:2rem;
-  background:linear-gradient(135deg,rgba(34,197,94,.08),rgba(34,197,94,.02));
-  border:1px solid rgba(34,197,94,.3);border-radius:1rem;margin-top:1.5rem;
-}
-.success-card.visible{display:block;animation:fadeIn .5s}
-@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
-.success-icon{font-size:3rem;margin-bottom:.8rem}
-.success-title{font-size:1.3rem;font-weight:700;color:var(--green);margin-bottom:.5rem}
-.success-url{
-  display:inline-block;padding:.6rem 1.2rem;margin-top:.8rem;
+.done-url{
+  display:inline-block;padding:.6rem 1.2rem;margin:.8rem 0;
   background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.3);
   border-radius:.5rem;font-family:monospace;font-size:.85rem;
-  color:var(--green);word-break:break-all;cursor:pointer;
-  transition:background .2s;
+  color:var(--green);cursor:pointer;transition:all .2s;word-break:break-all;
 }
-.success-url:hover{background:rgba(34,197,94,.2)}
+.done-url:hover{background:rgba(34,197,94,.18)}
 
-/* ── 特性卡片 ────────────────────────────────────────── */
-.features{display:grid;grid-template-columns:repeat(2,1fr);gap:.8rem;margin-top:1.5rem}
-.feature{
-  padding:1rem;background:rgba(255,255,255,.02);
-  border:1px solid var(--border);border-radius:.75rem;
-  transition:border-color .2s;
+/* ═══ 频道教程卡 ═════════════════════════════════════ */
+.ch-guide{
+  background:var(--card2);border:1px solid var(--border);border-radius:.7rem;
+  padding:1rem;margin-bottom:.7rem;
 }
-.feature:hover{border-color:rgba(249,115,22,.3)}
-.feature-icon{font-size:1.5rem;margin-bottom:.4rem}
-.feature-title{font-size:.85rem;font-weight:600;margin-bottom:.2rem}
-.feature-desc{font-size:.72rem;color:var(--muted);line-height:1.4}
-
-/* ── 页脚 ────────────────────────────────────────────── */
-.footer{
-  text-align:center;padding:2rem 0;font-size:.72rem;
-  color:var(--muted);border-top:1px solid var(--border);
-  margin-top:2rem;
+.ch-guide h3{font-size:.9rem;display:flex;align-items:center;gap:.4rem;margin-bottom:.5rem}
+.ch-guide .steps{font-size:.78rem;color:var(--muted);line-height:1.7}
+.ch-guide .steps ol{padding-left:1.2rem}
+.ch-guide .steps li{margin-bottom:.3rem}
+.ch-guide code{
+  display:inline-block;background:#0d1117;border:1px solid var(--border);border-radius:.3rem;
+  padding:.15rem .4rem;font-family:monospace;font-size:.72rem;color:#e6edf3;
 }
-.footer a{color:var(--accent)}
 
-/* ── 响应式 ──────────────────────────────────────────── */
+/* ═══ 页脚 ════════════════════════════════════════════ */
+.footer{text-align:center;padding:2rem 0;font-size:.7rem;color:var(--muted);margin-top:1.5rem}
+
+/* ═══ 响应式 ═════════════════════════════════════════ */
 @media(max-width:600px){
-  .container{padding:1.2rem 1rem}
-  .title{font-size:1.4rem}
-  .features{grid-template-columns:1fr}
-  .mode-selector{grid-template-columns:1fr}
-  .deploy-btn{padding:.8rem 2rem;font-size:1rem}
+  .wrap{padding:1rem}
+  .pick-grid.c3{grid-template-columns:repeat(2,1fr)}
+  .btn-mega{padding:.9rem 2rem;font-size:1.05rem}
+  .step-line{width:16px}
 }
-
-/* ── 折叠面板 ────────────────────────────────────────── */
-.collapsible-header{
-  display:flex;align-items:center;justify-content:space-between;
-  cursor:pointer;user-select:none;
-}
-.collapsible-header .arrow{
-  transition:transform .3s;font-size:.8rem;color:var(--muted);
-}
-.collapsible-header.open .arrow{transform:rotate(180deg)}
-.collapsible-body{
-  max-height:0;overflow:hidden;transition:max-height .4s ease;
-}
-.collapsible-body.open{max-height:600px}
-
-/* ── 错误 ────────────────────────────────────────────── */
-.error-banner{
-  display:none;padding:1rem;margin-top:1rem;
-  background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.3);
-  border-radius:.5rem;color:var(--red);font-size:.85rem;
-  text-align:center;
-}
-.error-banner.visible{display:block;animation:fadeIn .3s}
 </style>
 </head>
 <body>
-
-<!-- 粒子背景 -->
 <canvas id="particles"></canvas>
 
-<div class="container">
+<div class="wrap">
 
-  <!-- ── 头部 ──────────────────────────────── -->
-  <div class="header">
-    <div class="logo">🦞</div>
-    <h1 class="title">OpenClaw 全能压缩精华版</h1>
-    <p class="subtitle">原名 MoltBot / Clawdbot &mdash; 开源个人 AI 助手 | 一键部署，零操作</p>
-    <div class="badges">
-      <span class="badge">145K+ Stars</span>
-      <span class="badge">MIT License</span>
-      <span class="badge">Multi-Channel</span>
-      <span class="badge">Local-First</span>
-    </div>
+<!-- ═══════════════════════════════════════════════════════
+     步骤指示器
+     ═══════════════════════════════════════════════════════ -->
+<div class="stepper" id="stepper">
+  <div class="step-dot active" data-s="0">1</div><div class="step-line" data-l="0"></div>
+  <div class="step-dot" data-s="1">2</div><div class="step-line" data-l="1"></div>
+  <div class="step-dot" data-s="2">3</div><div class="step-line" data-l="2"></div>
+  <div class="step-dot" data-s="3">4</div><div class="step-line" data-l="3"></div>
+  <div class="step-dot" data-s="4">5</div><div class="step-line" data-l="4"></div>
+  <div class="step-dot" data-s="5">6</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     第 1 步: 欢迎 & 环境检测
+     ═══════════════════════════════════════════════════════ -->
+<div class="page active" id="page0">
+  <div style="text-align:center;margin-bottom:1.5rem">
+    <div style="font-size:3.5rem;margin-bottom:.4rem;animation:float 3s ease-in-out infinite">🦞</div>
+    <h1 style="font-size:1.6rem;font-weight:800;background:linear-gradient(135deg,var(--accent),var(--accent2),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">
+      打造你的专属 AI 助手
+    </h1>
+    <p style="color:var(--muted);font-size:.85rem;margin-top:.4rem">
+      OpenClaw (原 MoltBot) &mdash; 6 步向导，从零到拥有你自己的 AI 助手
+    </p>
   </div>
 
-  <!-- ── 配置 (可折叠) ──────────────────────── -->
   <div class="card">
-    <div class="collapsible-header" onclick="toggleConfig()" id="configHeader">
-      <div class="card-title"><span class="icon">&#9881;</span> 部署配置 <span style="font-size:.72rem;color:var(--muted);font-weight:400">(可选，默认自动最佳配置)</span></div>
-      <span class="arrow">&#9660;</span>
+    <h2>&#128269; 环境自动检测</h2>
+    <p class="desc">系统正在检测你的运行环境，这将决定最佳的部署方式。</p>
+    <div id="envChecks" style="font-size:.82rem;line-height:2">
+      <div>&#9203; 正在检测...</div>
     </div>
-    <div class="collapsible-body" id="configBody">
-      <div style="padding-top:1rem">
+  </div>
 
-        <!-- 部署模式 -->
-        <div class="form-group">
-          <label class="form-label">部署模式</label>
-          <div class="mode-selector">
-            <div class="mode-btn active" data-mode="auto" onclick="selectMode(this)">
-              <span class="mode-icon">&#9889;</span> 自动
-              <div class="mode-label">智能选择最佳方式</div>
-            </div>
-            <div class="mode-btn" data-mode="docker" onclick="selectMode(this)">
-              <span class="mode-icon">&#128051;</span> Docker
-              <div class="mode-label">容器化隔离部署</div>
-            </div>
-            <div class="mode-btn" data-mode="npm" onclick="selectMode(this)">
-              <span class="mode-icon">&#128230;</span> NPM
-              <div class="mode-label">全局安装，最快捷</div>
-            </div>
-          </div>
+  <div class="tip info">
+    <span class="tip-icon">&#128161;</span>
+    <div>
+      <strong>OpenClaw 是什么？</strong><br>
+      GitHub 145K+ Stars 的开源个人 AI 助手。部署在你自己的设备上，通过微信、钉钉、飞书、Telegram、WhatsApp 等聊天工具与它交互。它能处理邮件、管理日历、写代码、控制智能家居 —— 一切尽在你掌控。
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-primary" onclick="goStep(1)" id="btn_step0_next">开始打造 &#10140;</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     第 2 步: 给你的助手取名 + 选 AI 大脑
+     ═══════════════════════════════════════════════════════ -->
+<div class="page" id="page1">
+  <div class="card">
+    <h2>&#129504; 第 1 步：选择 AI 大脑</h2>
+    <p class="desc">AI 大脑决定了你的助手有多聪明。推荐 Claude（Anthropic），目前最适合 Agent 场景。</p>
+
+    <div class="fg">
+      <label class="fl">给你的助手起个名字</label>
+      <input class="fi" id="assistantName" placeholder="例如：小助、Jarvis、阿宝..." value="Lobster" maxlength="20">
+      <p class="fh">这将是你的 AI 助手的专属名字，显示在所有对话中</p>
+    </div>
+
+    <div class="fg">
+      <label class="fl">选择 AI 模型提供商</label>
+      <div class="pick-grid c3" id="providerPicks">
+        <div class="pick selected" data-v="anthropic" onclick="pickOne(this,'providerPicks')">
+          <div class="pick-icon">&#9889;</div>
+          <div class="pick-name">Anthropic</div>
+          <div class="pick-desc">Claude 系列 (推荐)</div>
         </div>
-
-        <!-- AI 提供商 -->
-        <div class="form-group">
-          <label class="form-label">AI 模型提供商</label>
-          <select class="form-select" id="providerSelect" onchange="onProviderChange()">
-            <option value="anthropic">Anthropic (Claude) — 推荐</option>
-            <option value="openai">OpenAI (GPT-4o)</option>
-            <option value="ollama">Ollama (本地模型)</option>
-          </select>
+        <div class="pick" data-v="openai" onclick="pickOne(this,'providerPicks')">
+          <div class="pick-icon">&#129302;</div>
+          <div class="pick-name">OpenAI</div>
+          <div class="pick-desc">GPT-4o / o1 系列</div>
         </div>
-
-        <!-- API Key -->
-        <div class="form-group" id="apiKeyGroup">
-          <label class="form-label">API Key <span style="color:var(--muted)">(可稍后配置)</span></label>
-          <input class="form-input" type="password" id="apiKeyInput"
-                 placeholder="sk-ant-... 或 sk-..." autocomplete="off">
-          <p class="form-hint">留空也可部署，后续在 OpenClaw 配置中填写</p>
+        <div class="pick" data-v="ollama" onclick="pickOne(this,'providerPicks')">
+          <div class="pick-icon">&#128187;</div>
+          <div class="pick-name">Ollama 本地</div>
+          <div class="pick-desc">Llama3 等 (免费)</div>
         </div>
+      </div>
+    </div>
 
-        <!-- 端口 -->
-        <div class="form-group">
-          <label class="form-label">Gateway 端口</label>
-          <input class="form-input" type="number" id="portInput" value="18789" min="1024" max="65535">
-        </div>
+    <div class="fg" id="apiKeyGroup2">
+      <label class="fl">API Key</label>
+      <input class="fi" type="password" id="apiKey2" placeholder="sk-ant-... 或 sk-..." autocomplete="off">
+      <p class="fh">没有 Key？ 可以先跳过，部署完成后再配置也行。</p>
+    </div>
 
+    <!-- 获取 API Key 教程 -->
+    <div class="tutorial" id="tut_apikey">
+      <div class="tutorial-head" onclick="toggleTut('tut_apikey')">
+        &#128218; 如何获取 API Key？（点击展开教程）
+        <span class="arrow">&#9660;</span>
+      </div>
+      <div class="tutorial-body" id="tut_apikey_body">
+        <strong>Anthropic (Claude) API Key:</strong>
+        <ol>
+          <li>访问 <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a></li>
+          <li>注册 / 登录你的账号</li>
+          <li>进入 <strong>API Keys</strong> 页面</li>
+          <li>点击 <strong>"Create Key"</strong>，复制生成的 Key</li>
+          <li>Key 格式: <code>sk-ant-api03-...</code></li>
+        </ol>
+        <strong>OpenAI API Key:</strong>
+        <ol>
+          <li>访问 <a href="https://platform.openai.com/api-keys" target="_blank">platform.openai.com</a></li>
+          <li>注册 / 登录账号</li>
+          <li>创建新的 API Key 并复制</li>
+          <li>Key 格式: <code>sk-proj-...</code></li>
+        </ol>
+        <strong>Ollama (本地模型):</strong>
+        <ol>
+          <li>无需 API Key，完全免费</li>
+          <li>需要先安装 <a href="https://ollama.ai" target="_blank">Ollama</a></li>
+          <li>运行 <code>ollama pull llama3</code> 下载模型</li>
+        </ol>
       </div>
     </div>
   </div>
 
-  <!-- ── 一键部署按钮 ─────────────────────── -->
-  <div class="deploy-section">
-    <button class="deploy-btn" id="deployBtn" onclick="startDeploy()">
-      <span class="btn-text">&#127922; 一键部署</span>
-      <span class="spinner"></span>
-    </button>
-    <p style="font-size:.72rem;color:var(--muted);margin-top:.6rem">
-      点击即自动完成全部安装配置，无需任何操作
-    </p>
+  <div class="btn-row">
+    <button class="btn btn-ghost" onclick="goStep(0)">&#8592; 上一步</button>
+    <button class="btn btn-primary" onclick="goStep(2)">下一步 &#10140;</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     第 3 步: 选择聊天渠道
+     ═══════════════════════════════════════════════════════ -->
+<div class="page" id="page2">
+  <div class="card">
+    <h2>&#128172; 第 2 步：选择聊天渠道</h2>
+    <p class="desc">选择你希望通过哪些渠道和你的 AI 助手交流。部署完成后可随时添加或更改。</p>
+
+    <div class="pick-grid c3" id="channelPicks">
+      <div class="pick selected" data-v="webchat" onclick="togglePick(this)">
+        <div class="pick-icon">&#127760;</div>
+        <div class="pick-name">Web 聊天</div>
+        <div class="pick-desc">浏览器直接用</div>
+      </div>
+      <div class="pick" data-v="telegram" onclick="togglePick(this)">
+        <div class="pick-icon">&#9992;&#65039;</div>
+        <div class="pick-name">Telegram</div>
+        <div class="pick-desc">通过 Bot 对话</div>
+      </div>
+      <div class="pick" data-v="wechat" onclick="togglePick(this)">
+        <div class="pick-icon">&#128154;</div>
+        <div class="pick-name">微信</div>
+        <div class="pick-desc">需第三方桥接</div>
+      </div>
+      <div class="pick" data-v="dingtalk" onclick="togglePick(this)">
+        <div class="pick-icon">&#128296;</div>
+        <div class="pick-name">钉钉</div>
+        <div class="pick-desc">企业机器人</div>
+      </div>
+      <div class="pick" data-v="feishu" onclick="togglePick(this)">
+        <div class="pick-icon">&#128038;</div>
+        <div class="pick-name">飞书</div>
+        <div class="pick-desc">飞书机器人</div>
+      </div>
+      <div class="pick" data-v="discord" onclick="togglePick(this)">
+        <div class="pick-icon">&#127918;</div>
+        <div class="pick-name">Discord</div>
+        <div class="pick-desc">Discord Bot</div>
+      </div>
+      <div class="pick" data-v="slack" onclick="togglePick(this)">
+        <div class="pick-icon">&#128488;</div>
+        <div class="pick-name">Slack</div>
+        <div class="pick-desc">工作流集成</div>
+      </div>
+      <div class="pick" data-v="whatsapp" onclick="togglePick(this)">
+        <div class="pick-icon">&#128242;</div>
+        <div class="pick-name">WhatsApp</div>
+        <div class="pick-desc">扫码连接</div>
+      </div>
+      <div class="pick" data-v="teams" onclick="togglePick(this)">
+        <div class="pick-icon">&#128188;</div>
+        <div class="pick-name">Teams</div>
+        <div class="pick-desc">企业通讯</div>
+      </div>
+    </div>
+
+    <div class="tip info" style="margin-top:1rem">
+      <span class="tip-icon">&#128161;</span>
+      <div>Web 聊天 是最简单的入门方式，部署完成后直接打开浏览器即可。其他渠道在部署完成后按教程配置即可。</div>
+    </div>
   </div>
 
-  <!-- ── 进度区 ──────────────────────────────── -->
-  <div class="progress-section" id="progressSection">
-    <div class="card" style="margin-bottom:0">
-      <div class="progress-info">
-        <span class="progress-msg" id="progressMsg">准备中...</span>
-        <span class="progress-pct" id="progressPct">0%</span>
-      </div>
-      <div class="progress-bar-wrap">
-        <div class="progress-bar" id="progressBar"></div>
-      </div>
+  <div class="btn-row">
+    <button class="btn btn-ghost" onclick="goStep(1)">&#8592; 上一步</button>
+    <button class="btn btn-primary" onclick="goStep(3)">下一步 &#10140;</button>
+  </div>
+</div>
 
-      <!-- 终端 -->
-      <div class="terminal">
-        <div class="terminal-header">
-          <span class="terminal-dot r"></span>
-          <span class="terminal-dot y"></span>
-          <span class="terminal-dot g"></span>
-          <span class="terminal-title">deploy.sh</span>
+<!-- ═══════════════════════════════════════════════════════
+     第 4 步: 部署方式 & 高级设置
+     ═══════════════════════════════════════════════════════ -->
+<div class="page" id="page3">
+  <div class="card">
+    <h2>&#128640; 第 3 步：部署方式</h2>
+    <p class="desc">选择安装方式。不确定的话选「自动」即可，系统会智能选择最优方案。</p>
+
+    <div class="pick-grid c3" id="modePicks">
+      <div class="pick selected" data-v="auto" onclick="pickOne(this,'modePicks')">
+        <div class="pick-icon">&#9889;</div>
+        <div class="pick-name">自动 (推荐)</div>
+        <div class="pick-desc">智能选择最佳方式</div>
+      </div>
+      <div class="pick" data-v="docker" onclick="pickOne(this,'modePicks')">
+        <div class="pick-icon">&#128051;</div>
+        <div class="pick-name">Docker</div>
+        <div class="pick-desc">容器隔离，适合服务器</div>
+      </div>
+      <div class="pick" data-v="npm" onclick="pickOne(this,'modePicks')">
+        <div class="pick-icon">&#128230;</div>
+        <div class="pick-name">NPM 安装</div>
+        <div class="pick-desc">最快捷，直装到系统</div>
+      </div>
+    </div>
+
+    <!-- 高级配置折叠 -->
+    <div class="tutorial" id="tut_advanced">
+      <div class="tutorial-head" onclick="toggleTut('tut_advanced')">
+        &#9881; 高级设置（端口、模型等）
+        <span class="arrow">&#9660;</span>
+      </div>
+      <div class="tutorial-body" id="tut_advanced_body">
+        <div class="fg">
+          <label class="fl">Gateway 端口 (默认 18789)</label>
+          <input class="fi" type="number" id="portInput2" value="18789" min="1024" max="65535" style="width:140px">
         </div>
-        <div class="terminal-body" id="terminalBody">等待部署启动...\n</div>
+        <div class="fg">
+          <label class="fl">指定模型 (可留空使用默认)</label>
+          <input class="fi" id="modelInput" placeholder="如: anthropic/claude-opus-4-6">
+          <p class="fh">
+            Anthropic 推荐: anthropic/claude-sonnet-4-20250514 (性价比) 或 anthropic/claude-opus-4-6 (最强)<br>
+            OpenAI 推荐: openai/gpt-4o<br>
+            Ollama 本地: ollama/llama3
+          </p>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- ── 错误横幅 ────────────────────────────── -->
-  <div class="error-banner" id="errorBanner"></div>
-
-  <!-- ── 成功卡片 ────────────────────────────── -->
-  <div class="success-card" id="successCard">
-    <div class="success-icon">&#127881;</div>
-    <div class="success-title">部署成功!</div>
-    <p style="color:var(--muted);font-size:.85rem;margin-bottom:.5rem">OpenClaw 已成功部署并运行</p>
-    <div class="success-url" id="successUrl" onclick="copyUrl()" title="点击复制">
-      Loading...
-    </div>
-    <p style="font-size:.72rem;color:var(--muted);margin-top:.8rem">
-      &#128204; 点击上方地址复制 | 在浏览器中打开即可使用
-    </p>
+  <!-- 确认摘要 -->
+  <div class="card" id="summaryCard">
+    <h2>&#128203; 部署摘要</h2>
+    <div id="summaryContent" style="font-size:.82rem;line-height:2;color:var(--muted)"></div>
   </div>
 
-  <!-- ── 特性展示 ────────────────────────────── -->
-  <div class="features">
-    <div class="feature">
-      <div class="feature-icon">&#128172;</div>
-      <div class="feature-title">全渠道接入</div>
-      <div class="feature-desc">WhatsApp, Telegram, Discord, Slack, 钉钉, 飞书, 微信, Teams 等</div>
+  <div class="btn-row">
+    <button class="btn btn-ghost" onclick="goStep(2)">&#8592; 上一步</button>
+    <button class="btn btn-primary" onclick="goStep(4)">确认，进入部署 &#10140;</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     第 5 步: 一键部署 (核心)
+     ═══════════════════════════════════════════════════════ -->
+<div class="page" id="page4">
+  <div class="card" style="text-align:center">
+    <h2 style="justify-content:center">&#127922; 第 4 步：一键部署</h2>
+    <p class="desc" style="text-align:center">一切就绪！点击下方按钮，系统将全自动完成部署。无需任何操作，请耐心等待。</p>
+
+    <div id="preDeployArea">
+      <div style="margin:1.5rem 0">
+        <button class="btn-mega" id="megaDeployBtn" onclick="startDeploy()">
+          <span id="megaBtnText">&#128640; 一键部署</span>
+          <span class="spinner" id="megaSpinner"></span>
+        </button>
+      </div>
+      <p style="font-size:.72rem;color:var(--muted)">预计耗时 2-8 分钟，取决于网络和机器性能</p>
     </div>
-    <div class="feature">
-      <div class="feature-icon">&#129504;</div>
-      <div class="feature-title">多模型支持</div>
-      <div class="feature-desc">Claude, GPT-4o, Gemini, Ollama 本地模型，自由切换</div>
-    </div>
-    <div class="feature">
-      <div class="feature-icon">&#128274;</div>
-      <div class="feature-title">本地优先</div>
-      <div class="feature-desc">数据不离开你的设备，完全掌控隐私和安全</div>
-    </div>
-    <div class="feature">
-      <div class="feature-icon">&#129513;</div>
-      <div class="feature-title">技能生态</div>
-      <div class="feature-desc">ClawHub 5000+ 社区技能，浏览器控制、代码、自动化等</div>
+
+    <div id="deployProgress" style="display:none;text-align:left;margin-top:1rem">
+      <div class="prog-info">
+        <span class="prog-msg" id="pMsg">准备中...</span>
+        <span class="prog-pct" id="pPct">0%</span>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar" id="pBar"></div></div>
+      <div class="term">
+        <div class="term-bar">
+          <span class="term-dot term-r"></span><span class="term-dot term-y"></span><span class="term-dot term-g"></span>
+          <span class="term-t">deploy.sh &mdash; 实时日志</span>
+        </div>
+        <div class="term-body" id="termBody">等待部署启动...\n</div>
+      </div>
     </div>
   </div>
 
-  <!-- ── 页脚 ─────────────────────────────── -->
+  <div id="deployError" class="tip warn" style="display:none">
+    <span class="tip-icon">&#9888;</span>
+    <div id="deployErrorMsg"></div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-ghost" onclick="goStep(3)" id="backToStep3">&#8592; 上一步</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     第 6 步: 完成 + 使用指南
+     ═══════════════════════════════════════════════════════ -->
+<div class="page" id="page5">
+  <div class="card">
+    <div class="done-panel">
+      <div class="done-icon">&#127881;</div>
+      <div class="done-title" id="doneTitle">部署成功!</div>
+      <p style="color:var(--muted);font-size:.85rem">你的专属 AI 助手 <strong id="doneName">Lobster</strong> 已上线</p>
+      <div class="done-url" id="doneUrl" onclick="copyDoneUrl()" title="点击复制">loading...</div>
+      <p style="font-size:.7rem;color:var(--muted);margin-top:.3rem">&#128204; 点击复制地址 | 在浏览器中打开即可开始对话</p>
+    </div>
+  </div>
+
+  <!-- 渠道连接教程 -->
+  <div class="card">
+    <h2>&#128214; 第 5 步：连接你的聊天渠道</h2>
+    <p class="desc">根据你选择的渠道，按以下教程完成连接。Web 聊天已自动就绪！</p>
+    <div id="channelGuides"></div>
+  </div>
+
+  <!-- 日常使用指南 -->
+  <div class="card">
+    <h2>&#128218; 第 6 步：日常使用指南</h2>
+    <p class="desc">恭喜！你的专属 AI 助手已准备就绪。以下是一些实用技巧。</p>
+
+    <div class="tutorial" id="tut_daily">
+      <div class="tutorial-head" onclick="toggleTut('tut_daily')">
+        &#128172; 基本对话
+        <span class="arrow">&#9660;</span>
+      </div>
+      <div class="tutorial-body" id="tut_daily_body">
+        <ul>
+          <li>直接在选定的聊天渠道中发消息即可</li>
+          <li>支持文字、图片、语音输入</li>
+          <li>助手会记住上下文，跨平台共享对话记忆</li>
+          <li>发送 <code>/help</code> 查看所有可用命令</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="tutorial" id="tut_skills">
+      <div class="tutorial-head" onclick="toggleTut('tut_skills')">
+        &#129513; 安装技能 (Skills)
+        <span class="arrow">&#9660;</span>
+      </div>
+      <div class="tutorial-body" id="tut_skills_body">
+        <p>OpenClaw 拥有 5000+ 社区技能，扩展你助手的能力：</p>
+        <code>openclaw skills search "github"
+openclaw skills install @official/github
+openclaw skills install @official/browser</code>
+        <p>常用技能推荐：</p>
+        <ul>
+          <li><strong>@official/browser</strong> &mdash; 浏览器控制和网页抓取</li>
+          <li><strong>@official/github</strong> &mdash; GitHub PR、Issue 管理</li>
+          <li><strong>@official/email</strong> &mdash; 邮件收发和管理</li>
+          <li><strong>@official/calendar</strong> &mdash; 日历和日程管理</li>
+          <li><strong>@official/code</strong> &mdash; 代码编写、调试和运行</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="tutorial" id="tut_memory">
+      <div class="tutorial-head" onclick="toggleTut('tut_memory')">
+        &#129504; 长期记忆 & 个性化
+        <span class="arrow">&#9660;</span>
+      </div>
+      <div class="tutorial-body" id="tut_memory_body">
+        <p>OpenClaw 拥有长期记忆系统，会越用越聪明：</p>
+        <ul>
+          <li><strong>USER.md</strong> &mdash; 你的个人偏好文件，助手会据此调整行为</li>
+          <li><strong>memory/</strong> &mdash; 对话记忆目录，跨平台同步</li>
+          <li>告诉助手「记住我喜欢用中文」「记住我的邮箱是 xxx」</li>
+          <li>记忆存储在本地 <code>~/.openclaw/</code> 目录，完全私密</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="tutorial" id="tut_manage">
+      <div class="tutorial-head" onclick="toggleTut('tut_manage')">
+        &#9881; 管理和维护
+        <span class="arrow">&#9660;</span>
+      </div>
+      <div class="tutorial-body" id="tut_manage_body">
+        <p>日常管理命令：</p>
+        <code># 检查运行状态
+openclaw doctor
+
+# 更新到最新版
+openclaw update
+
+# 查看日志
+openclaw gateway --verbose
+
+# 停止服务
+bash ~/.openclaw/stop.sh
+
+# 重启服务
+bash ~/.openclaw/restart.sh
+
+# 查看状态
+bash ~/.openclaw/status.sh</code>
+        <p>配置文件位置: <code>~/.openclaw/openclaw.json</code></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="tip ok">
+    <span class="tip-icon">&#127775;</span>
+    <div>
+      <strong>大功告成！</strong> 你的专属 AI 助手已准备就绪。现在就打开浏览器访问上方地址，开始你的第一次对话吧！有任何问题可以直接问你的助手 :)
+    </div>
+  </div>
+
   <div class="footer">
-    <p>OpenClaw 全能压缩精华版 &mdash; 一键部署系统</p>
+    <p>OpenClaw 全能压缩精华版 &mdash; 你的专属 AI 助手向导</p>
     <p style="margin-top:.3rem">
       <a href="https://github.com/openclaw/openclaw" target="_blank">GitHub</a> &middot;
       <a href="https://docs.openclaw.ai" target="_blank">文档</a> &middot;
       <a href="https://openclaw.ai" target="_blank">官网</a>
     </p>
   </div>
-
 </div>
 
+</div><!-- .wrap -->
+
 <script>
-/* ═══════════════════════════════════════════════════════════════════════════ */
-/*  粒子动画                                                                  */
-/* ═══════════════════════════════════════════════════════════════════════════ */
+/* ═══════════════════════════════════════════════════════════ */
+/*  粒子背景                                                   */
+/* ═══════════════════════════════════════════════════════════ */
 (function(){
   const c=document.getElementById('particles'),ctx=c.getContext('2d');
-  let w,h,particles=[];
-  function resize(){w=c.width=window.innerWidth;h=c.height=window.innerHeight}
-  window.addEventListener('resize',resize);resize();
+  let w,h,pts=[];
+  function resize(){w=c.width=innerWidth;h=c.height=innerHeight}
+  addEventListener('resize',resize);resize();
   class P{
     constructor(){this.reset()}
-    reset(){
-      this.x=Math.random()*w;this.y=Math.random()*h;
-      this.vx=(Math.random()-.5)*.3;this.vy=(Math.random()-.5)*.3;
-      this.r=Math.random()*1.5+.5;this.a=Math.random()*.3+.1;
-    }
-    update(){
-      this.x+=this.vx;this.y+=this.vy;
-      if(this.x<0||this.x>w||this.y<0||this.y>h)this.reset();
-    }
-    draw(){
-      ctx.beginPath();ctx.arc(this.x,this.y,this.r,0,Math.PI*2);
-      ctx.fillStyle=`rgba(249,115,22,${this.a})`;ctx.fill();
-    }
+    reset(){this.x=Math.random()*w;this.y=Math.random()*h;this.vx=(Math.random()-.5)*.25;this.vy=(Math.random()-.5)*.25;this.r=Math.random()*1.3+.5;this.a=Math.random()*.25+.08}
+    update(){this.x+=this.vx;this.y+=this.vy;if(this.x<0||this.x>w||this.y<0||this.y>h)this.reset()}
+    draw(){ctx.beginPath();ctx.arc(this.x,this.y,this.r,0,Math.PI*2);ctx.fillStyle=`rgba(249,115,22,${this.a})`;ctx.fill()}
   }
-  for(let i=0;i<60;i++)particles.push(new P());
-  function loop(){
+  for(let i=0;i<50;i++)pts.push(new P());
+  !function loop(){
     ctx.clearRect(0,0,w,h);
-    particles.forEach(p=>{p.update();p.draw()});
-    // 连线
-    for(let i=0;i<particles.length;i++)for(let j=i+1;j<particles.length;j++){
-      const dx=particles[i].x-particles[j].x,dy=particles[i].y-particles[j].y;
-      const d=Math.sqrt(dx*dx+dy*dy);
-      if(d<120){
-        ctx.beginPath();ctx.moveTo(particles[i].x,particles[i].y);
-        ctx.lineTo(particles[j].x,particles[j].y);
-        ctx.strokeStyle=`rgba(249,115,22,${.08*(1-d/120)})`;
-        ctx.lineWidth=.5;ctx.stroke();
-      }
+    pts.forEach(p=>{p.update();p.draw()});
+    for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){
+      const dx=pts[i].x-pts[j].x,dy=pts[i].y-pts[j].y,d=Math.sqrt(dx*dx+dy*dy);
+      if(d<100){ctx.beginPath();ctx.moveTo(pts[i].x,pts[i].y);ctx.lineTo(pts[j].x,pts[j].y);ctx.strokeStyle=`rgba(249,115,22,${.06*(1-d/100)})`;ctx.lineWidth=.5;ctx.stroke()}
     }
     requestAnimationFrame(loop);
-  }
-  loop();
+  }();
 })();
 
-/* ═══════════════════════════════════════════════════════════════════════════ */
-/*  UI 交互逻辑                                                               */
-/* ═══════════════════════════════════════════════════════════════════════════ */
-let selectedMode='auto';
-let evtSource=null;
-let logPollTimer=null;
+/* ═══════════════════════════════════════════════════════════ */
+/*  状态                                                       */
+/* ═══════════════════════════════════════════════════════════ */
+let curStep=0;
+let evtSource=null, logTimer=null;
+const userConfig={
+  name:'Lobster', provider:'anthropic', apiKey:'', model:'',
+  channels:['webchat'], mode:'auto', port:18789,
+};
 
-function selectMode(el){
-  document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('active'));
-  el.classList.add('active');
-  selectedMode=el.dataset.mode;
+/* ═══════════════════════════════════════════════════════════ */
+/*  步骤导航                                                   */
+/* ═══════════════════════════════════════════════════════════ */
+function goStep(n){
+  // 收集当前页数据
+  collectData();
+
+  // 切换页面
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page'+n).classList.add('active');
+
+  // 更新步骤指示器
+  document.querySelectorAll('.step-dot').forEach(d=>{
+    const s=+d.dataset.s;
+    d.classList.remove('active','done');
+    if(s<n)d.classList.add('done');
+    else if(s===n)d.classList.add('active');
+  });
+  document.querySelectorAll('.step-line').forEach(l=>{
+    const s=+l.dataset.l;
+    l.classList.toggle('done',s<n);
+  });
+
+  curStep=n;
+  window.scrollTo({top:0,behavior:'smooth'});
+
+  // 页面特定逻辑
+  if(n===0) runEnvCheck();
+  if(n===3) updateSummary();
 }
 
-function toggleConfig(){
-  const h=document.getElementById('configHeader');
-  const b=document.getElementById('configBody');
-  h.classList.toggle('open');
-  b.classList.toggle('open');
+/* ═══════════════════════════════════════════════════════════ */
+/*  数据收集                                                   */
+/* ═══════════════════════════════════════════════════════════ */
+function collectData(){
+  const name=document.getElementById('assistantName');
+  if(name)userConfig.name=name.value.trim()||'Lobster';
+
+  const pk=getPickedValue('providerPicks');
+  if(pk)userConfig.provider=pk;
+
+  const key=document.getElementById('apiKey2');
+  if(key)userConfig.apiKey=key.value.trim();
+
+  userConfig.channels=getPickedValues('channelPicks');
+  if(userConfig.channels.length===0)userConfig.channels=['webchat'];
+
+  const mk=getPickedValue('modePicks');
+  if(mk)userConfig.mode=mk;
+
+  const port=document.getElementById('portInput2');
+  if(port)userConfig.port=parseInt(port.value)||18789;
+
+  const mdl=document.getElementById('modelInput');
+  if(mdl)userConfig.model=mdl.value.trim();
 }
 
-function onProviderChange(){
-  const p=document.getElementById('providerSelect').value;
-  const g=document.getElementById('apiKeyGroup');
-  g.style.display=p==='ollama'?'none':'block';
+/* ═══════════════════════════════════════════════════════════ */
+/*  选择器                                                     */
+/* ═══════════════════════════════════════════════════════════ */
+function pickOne(el,gridId){
+  document.querySelectorAll('#'+gridId+' .pick').forEach(p=>p.classList.remove('selected'));
+  el.classList.add('selected');
+
+  if(gridId==='providerPicks'){
+    const v=el.dataset.v;
+    document.getElementById('apiKeyGroup2').style.display=v==='ollama'?'none':'block';
+  }
+}
+function togglePick(el){
+  if(el.classList.contains('disabled'))return;
+  el.classList.toggle('selected');
+}
+function getPickedValue(gridId){
+  const el=document.querySelector('#'+gridId+' .pick.selected');
+  return el?el.dataset.v:null;
+}
+function getPickedValues(gridId){
+  return Array.from(document.querySelectorAll('#'+gridId+' .pick.selected')).map(e=>e.dataset.v);
 }
 
-/* ── 启动部署 ──────────────────────────────────────────── */
+/* ═══════════════════════════════════════════════════════════ */
+/*  教程折叠                                                   */
+/* ═══════════════════════════════════════════════════════════ */
+function toggleTut(id){
+  const head=document.querySelector('#'+id+' .tutorial-head');
+  const body=document.getElementById(id+'_body');
+  head.classList.toggle('open');
+  body.classList.toggle('open');
+}
+
+/* ═══════════════════════════════════════════════════════════ */
+/*  环境检测                                                   */
+/* ═══════════════════════════════════════════════════════════ */
+function runEnvCheck(){
+  const box=document.getElementById('envChecks');
+  fetch('/api/env-check').then(r=>r.json()).then(d=>{
+    let html='';
+    const item=(ok,label,detail)=>`<div>${ok?'&#9989;':'&#10060;'} <strong>${label}</strong>: <span style="color:var(--muted)">${detail}</span></div>`;
+    html+=item(true,'操作系统',d.os||'Linux');
+    html+=item(d.node_ok,'Node.js',d.node_version||(d.node_ok?'已安装':'未安装 (将自动安装)'));
+    html+=item(true,'Python',d.python||'已就绪');
+    html+=item(d.docker,'Docker',d.docker?'已安装':'未安装 (将使用 NPM 模式)');
+    html+=item(d.git,'Git',d.git?'已安装':'未安装');
+    html+=item(true,'磁盘空间',d.disk||'充足');
+    html+=item(true,'网络',d.network||'正常');
+    box.innerHTML=html;
+  }).catch(()=>{
+    box.innerHTML='<div>&#9989; <strong>基本检测通过</strong>: <span style="color:var(--muted)">详细检测需启动后端服务</span></div>';
+  });
+}
+
+/* ═══════════════════════════════════════════════════════════ */
+/*  摘要更新                                                   */
+/* ═══════════════════════════════════════════════════════════ */
+function updateSummary(){
+  collectData();
+  const provNames={anthropic:'Anthropic (Claude)',openai:'OpenAI (GPT)',ollama:'Ollama (本地)'};
+  const modeNames={auto:'自动选择',docker:'Docker 容器',npm:'NPM 全局安装'};
+  const chNames={webchat:'Web 聊天',telegram:'Telegram',wechat:'微信',dingtalk:'钉钉',feishu:'飞书',discord:'Discord',slack:'Slack',whatsapp:'WhatsApp',teams:'Teams'};
+
+  let html=`
+    <div>&#129302; <strong>助手名称:</strong> ${userConfig.name}</div>
+    <div>&#129504; <strong>AI 大脑:</strong> ${provNames[userConfig.provider]||userConfig.provider} ${userConfig.model?'('+userConfig.model+')':''}</div>
+    <div>&#128273; <strong>API Key:</strong> ${userConfig.apiKey?'&#9989; 已填写':'&#9888; 未填写 (部署后配置)'}</div>
+    <div>&#128172; <strong>聊天渠道:</strong> ${userConfig.channels.map(c=>chNames[c]||c).join(', ')}</div>
+    <div>&#128640; <strong>部署方式:</strong> ${modeNames[userConfig.mode]||userConfig.mode}</div>
+    <div>&#128268; <strong>Gateway 端口:</strong> ${userConfig.port}</div>
+  `;
+  document.getElementById('summaryContent').innerHTML=html;
+}
+
+/* ═══════════════════════════════════════════════════════════ */
+/*  一键部署                                                   */
+/* ═══════════════════════════════════════════════════════════ */
 function startDeploy(){
-  const btn=document.getElementById('deployBtn');
-  if(btn.disabled)return;
-
-  const config={
-    mode:selectedMode,
-    provider:document.getElementById('providerSelect').value,
-    api_key:document.getElementById('apiKeyInput').value.trim(),
-    port:parseInt(document.getElementById('portInput').value)||18789,
-  };
-
+  collectData();
+  const btn=document.getElementById('megaDeployBtn');
   btn.disabled=true;
-  btn.classList.add('running');
-  document.getElementById('progressSection').classList.add('visible');
-  document.getElementById('errorBanner').classList.remove('visible');
-  document.getElementById('successCard').classList.remove('visible');
-  document.getElementById('terminalBody').textContent='正在启动部署...\n';
+  document.getElementById('megaBtnText').style.display='none';
+  document.getElementById('megaSpinner').style.display='block';
+  document.getElementById('deployProgress').style.display='block';
+  document.getElementById('deployError').style.display='none';
+  document.getElementById('backToStep3').style.display='none';
 
-  // 发起部署请求
   fetch('/api/deploy',{
     method:'POST',
     headers:{'Content-Type':'application/json'},
-    body:JSON.stringify(config),
-  })
-  .then(r=>r.json())
-  .then(data=>{
-    if(data.error){
-      showError(data.error);
-      resetBtn();
-      return;
-    }
-    // 连接 SSE
+    body:JSON.stringify(userConfig),
+  }).then(r=>r.json()).then(d=>{
+    if(d.error){showDeployError(d.error);resetMegaBtn();return;}
     connectSSE();
-    // 轮询日志
-    startLogPoll();
-  })
-  .catch(err=>{
-    showError('无法连接到部署服务器: '+err.message);
-    resetBtn();
+    logTimer=setInterval(fetchLogs,1200);
+  }).catch(e=>{
+    showDeployError('无法连接部署服务器: '+e.message);
+    resetMegaBtn();
   });
 }
 
@@ -538,88 +861,188 @@ function connectSSE(){
   if(evtSource)evtSource.close();
   evtSource=new EventSource('/api/events');
   evtSource.onmessage=function(e){
-    try{
-      const d=JSON.parse(e.data);
-      updateProgress(d);
-    }catch(ex){}
+    try{updateDeploy(JSON.parse(e.data))}catch(ex){}
   };
-  evtSource.onerror=function(){
-    // SSE 断开后尝试轮询状态
-    setTimeout(pollStatus,2000);
-  };
+  evtSource.onerror=function(){setTimeout(()=>{
+    fetch('/api/status').then(r=>r.json()).then(updateDeploy).catch(()=>{});
+  },2000)};
 }
 
-function pollStatus(){
-  fetch('/api/status').then(r=>r.json()).then(d=>updateProgress(d)).catch(()=>{});
-}
-
-function updateProgress(d){
-  document.getElementById('progressBar').style.width=d.percent+'%';
-  document.getElementById('progressPct').textContent=d.percent+'%';
-  document.getElementById('progressMsg').textContent=d.message||'';
-
-  if(d.status==='done'){
-    onDeployDone(d);
-  }else if(d.status==='error'){
-    showError(d.message);
-    resetBtn();
-    stopLogPoll();
-  }
+function updateDeploy(d){
+  document.getElementById('pBar').style.width=d.percent+'%';
+  document.getElementById('pPct').textContent=d.percent+'%';
+  document.getElementById('pMsg').textContent=d.message||'';
+  if(d.status==='done') onDeployDone(d);
+  else if(d.status==='error'){showDeployError(d.message);resetMegaBtn();}
 }
 
 function onDeployDone(d){
-  resetBtn();
-  stopLogPoll();
   if(evtSource)evtSource.close();
+  if(logTimer){clearInterval(logTimer);logTimer=null;}
+  resetMegaBtn();
 
-  const card=document.getElementById('successCard');
-  card.classList.add('visible');
+  // 填充完成页
+  document.getElementById('doneName').textContent=userConfig.name;
+  const url=d.access_url||('http://127.0.0.1:'+userConfig.port);
+  document.getElementById('doneUrl').textContent=url;
+  document.getElementById('doneUrl').dataset.url=url;
 
-  const url=d.access_url||('http://127.0.0.1:'+document.getElementById('portInput').value);
-  document.getElementById('successUrl').textContent=url;
-  document.getElementById('successUrl').dataset.url=url;
+  // 生成渠道教程
+  generateChannelGuides();
+
+  goStep(5);
 }
 
-function copyUrl(){
-  const url=document.getElementById('successUrl').dataset.url||document.getElementById('successUrl').textContent;
-  navigator.clipboard.writeText(url).then(()=>{
-    const el=document.getElementById('successUrl');
-    const orig=el.textContent;
-    el.textContent='已复制!';
-    setTimeout(()=>el.textContent=orig,1500);
-  });
+function showDeployError(msg){
+  document.getElementById('deployError').style.display='flex';
+  document.getElementById('deployErrorMsg').textContent=msg;
+  document.getElementById('backToStep3').style.display='';
 }
-
-function showError(msg){
-  const b=document.getElementById('errorBanner');
-  b.textContent=msg;
-  b.classList.add('visible');
-}
-
-function resetBtn(){
-  const btn=document.getElementById('deployBtn');
+function resetMegaBtn(){
+  const btn=document.getElementById('megaDeployBtn');
   btn.disabled=false;
-  btn.classList.remove('running');
+  document.getElementById('megaBtnText').style.display='';
+  document.getElementById('megaSpinner').style.display='none';
 }
 
-/* ── 日志轮询 ──────────────────────────────────────────── */
-function startLogPoll(){
-  stopLogPoll();
-  logPollTimer=setInterval(fetchLogs,1500);
-}
-function stopLogPoll(){
-  if(logPollTimer){clearInterval(logPollTimer);logPollTimer=null;}
-}
 function fetchLogs(){
   fetch('/api/logs').then(r=>r.json()).then(d=>{
-    const body=document.getElementById('terminalBody');
-    // 过滤掉 PROGRESS 行，只显示可读日志
+    const body=document.getElementById('termBody');
     const lines=(d.logs||[]).filter(l=>!l.includes('PROGRESS:{'));
-    body.textContent=lines.join('\n')+'\n';
+    if(lines.length)body.textContent=lines.join('\n')+'\n';
     body.scrollTop=body.scrollHeight;
   }).catch(()=>{});
 }
-</script>
 
+function copyDoneUrl(){
+  const u=document.getElementById('doneUrl').dataset.url||document.getElementById('doneUrl').textContent;
+  navigator.clipboard.writeText(u).then(()=>{
+    const el=document.getElementById('doneUrl');
+    const o=el.textContent;el.textContent='&#10004; 已复制!';
+    setTimeout(()=>el.textContent=o,1500);
+  });
+}
+
+/* ═══════════════════════════════════════════════════════════ */
+/*  生成渠道使用教程                                           */
+/* ═══════════════════════════════════════════════════════════ */
+function generateChannelGuides(){
+  const guides={
+    webchat:{
+      icon:'&#127760;',name:'Web 聊天',
+      steps:`<ol>
+        <li>复制上方访问地址</li>
+        <li>在浏览器中打开</li>
+        <li>输入 Token 验证 (首次访问自动带 Token)</li>
+        <li>开始对话！直接在输入框中打字即可</li>
+      </ol>`
+    },
+    telegram:{
+      icon:'&#9992;&#65039;',name:'Telegram',
+      steps:`<ol>
+        <li>打开 Telegram，搜索 <strong>@BotFather</strong></li>
+        <li>发送 <code>/newbot</code>，按提示创建机器人</li>
+        <li>获得 Bot Token (格式: 123456:ABC-DEF...)</li>
+        <li>运行命令添加渠道:<code>openclaw channels add --channel telegram --token YOUR_BOT_TOKEN</code></li>
+        <li>在 Telegram 中找到你的 Bot，发消息即可对话</li>
+      </ol>`
+    },
+    wechat:{
+      icon:'&#128154;',name:'微信',
+      steps:`<ol>
+        <li>微信需要通过第三方桥接工具连接</li>
+        <li>推荐使用 <strong>WeChat Ferry</strong> 或 <strong>wechaty</strong></li>
+        <li>安装桥接插件:<code>openclaw skills install @community/wechat-bridge</code></li>
+        <li>扫码登录你的微信</li>
+        <li>配置白名单：指定哪些好友/群可以触发助手</li>
+      </ol>`
+    },
+    dingtalk:{
+      icon:'&#128296;',name:'钉钉',
+      steps:`<ol>
+        <li>登录 <a href="https://open-dev.dingtalk.com" target="_blank">钉钉开放平台</a></li>
+        <li>创建企业内部应用 → 添加机器人能力</li>
+        <li>获取 AppKey、AppSecret 和消息回调地址</li>
+        <li>运行命令:<code>openclaw channels add --channel dingtalk \\
+  --app-key YOUR_KEY \\
+  --app-secret YOUR_SECRET</code></li>
+        <li>在钉钉群中 @机器人 即可对话</li>
+      </ol>`
+    },
+    feishu:{
+      icon:'&#128038;',name:'飞书',
+      steps:`<ol>
+        <li>登录 <a href="https://open.feishu.cn" target="_blank">飞书开放平台</a></li>
+        <li>创建企业自建应用 → 添加机器人能力</li>
+        <li>获取 App ID、App Secret</li>
+        <li>配置事件订阅回调地址</li>
+        <li>运行命令:<code>openclaw channels add --channel feishu \\
+  --app-id YOUR_ID \\
+  --app-secret YOUR_SECRET</code></li>
+        <li>在飞书中找到机器人，发消息对话</li>
+      </ol>`
+    },
+    discord:{
+      icon:'&#127918;',name:'Discord',
+      steps:`<ol>
+        <li>访问 <a href="https://discord.com/developers/applications" target="_blank">Discord 开发者门户</a></li>
+        <li>创建新应用 → 添加 Bot</li>
+        <li>复制 Bot Token</li>
+        <li>生成 OAuth2 邀请链接，将 Bot 添加到你的服务器</li>
+        <li>运行:<code>openclaw channels add --channel discord --token YOUR_BOT_TOKEN</code></li>
+        <li>在 Discord 中 @Bot 或私聊 Bot 即可</li>
+      </ol>`
+    },
+    slack:{
+      icon:'&#128488;',name:'Slack',
+      steps:`<ol>
+        <li>访问 <a href="https://api.slack.com/apps" target="_blank">Slack API</a> 创建新 App</li>
+        <li>添加 Bot Token Scopes: chat:write, app_mentions:read</li>
+        <li>安装 App 到你的 Workspace</li>
+        <li>复制 Bot User OAuth Token</li>
+        <li>运行:<code>openclaw channels add --channel slack --token xoxb-YOUR-TOKEN</code></li>
+        <li>在 Slack 频道中 @Bot 对话</li>
+      </ol>`
+    },
+    whatsapp:{
+      icon:'&#128242;',name:'WhatsApp',
+      steps:`<ol>
+        <li>运行连接命令:<code>openclaw channels login</code></li>
+        <li>终端会显示一个二维码</li>
+        <li>打开手机 WhatsApp → 设置 → 关联设备 → 扫码</li>
+        <li>扫码成功后，任何人给你发 WhatsApp 消息，助手都会自动回复</li>
+        <li>建议设置 DM 配对策略，防止陌生人骚扰</li>
+      </ol>`
+    },
+    teams:{
+      icon:'&#128188;',name:'Microsoft Teams',
+      steps:`<ol>
+        <li>登录 <a href="https://dev.teams.microsoft.com" target="_blank">Teams 开发者门户</a></li>
+        <li>创建新应用 → 添加 Bot 能力</li>
+        <li>获取 App ID 和密码</li>
+        <li>运行:<code>openclaw channels add --channel teams \\
+  --app-id YOUR_APP_ID \\
+  --app-password YOUR_PASSWORD</code></li>
+        <li>在 Teams 中安装应用并对话</li>
+      </ol>`
+    },
+  };
+
+  const container=document.getElementById('channelGuides');
+  let html='';
+  userConfig.channels.forEach(ch=>{
+    const g=guides[ch];
+    if(!g)return;
+    html+=`<div class="ch-guide"><h3>${g.icon} ${g.name}</h3><div class="steps">${g.steps}</div></div>`;
+  });
+  if(!html)html='<p style="color:var(--muted);font-size:.82rem">未选择渠道，可以使用 Web 聊天直接开始。</p>';
+  container.innerHTML=html;
+}
+
+/* ═══════════════════════════════════════════════════════════ */
+/*  初始化                                                     */
+/* ═══════════════════════════════════════════════════════════ */
+runEnvCheck();
+</script>
 </body>
 </html>

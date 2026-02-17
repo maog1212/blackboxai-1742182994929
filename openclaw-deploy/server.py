@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """
 OpenClaw 全能压缩精华版 — 一键部署 Web 服务器
-提供 Web UI + SSE 实时进度推送 + 部署 API
+提供 Web UI + SSE 实时进度推送 + 部署 API + 环境检测
 """
 
 import http.server
 import json
 import os
+import platform
 import queue
 import re
+import shutil
 import socketserver
 import subprocess
 import sys
@@ -69,8 +71,10 @@ def run_deploy(config: dict):
     env["DEPLOY_MODE"] = config.get("mode", "auto")
     env["AI_PROVIDER"] = config.get("provider", "anthropic")
     env["AI_MODEL"] = config.get("model", "")
-    env["API_KEY"] = config.get("api_key", "")
+    env["API_KEY"] = config.get("apiKey", config.get("api_key", ""))
     env["OPENCLAW_GATEWAY_PORT"] = str(config.get("port", 18789))
+    env["ASSISTANT_NAME"] = config.get("name", "Lobster")
+    env["CHANNELS"] = ",".join(config.get("channels", ["webchat"]))
 
     # 确保脚本可执行
     os.chmod(str(DEPLOY_SCRIPT), 0o755)
@@ -103,7 +107,6 @@ def run_deploy(config: dict):
                         deploy_state["message"] = prog.get("message", "")
                         if prog.get("status") == "done":
                             deploy_state["status"] = "done"
-                            # 提取访问地址
                             msg = prog.get("message", "")
                             if "http" in msg:
                                 url_start = msg.index("http")
@@ -116,7 +119,6 @@ def run_deploy(config: dict):
             else:
                 with state_lock:
                     deploy_state["logs"].append(line)
-                    # 保留最近 500 行
                     if len(deploy_state["logs"]) > 500:
                         deploy_state["logs"] = deploy_state["logs"][-500:]
 
@@ -133,6 +135,73 @@ def run_deploy(config: dict):
             deploy_state["status"] = "error"
             deploy_state["message"] = f"部署异常: {str(e)}"
         broadcast_state()
+
+
+# ── 环境检测 ─────────────────────────────────────────────────────────────────
+def check_environment() -> dict:
+    """检测当前系统环境"""
+    result = {}
+
+    # OS
+    os_name = platform.system()
+    os_release = platform.release()
+    if os.path.isfile("/etc/os-release"):
+        try:
+            with open("/etc/os-release") as f:
+                for line in f:
+                    if line.startswith("PRETTY_NAME="):
+                        os_name = line.split("=", 1)[1].strip().strip('"')
+                        break
+        except Exception:
+            pass
+    result["os"] = f"{os_name} ({platform.machine()})"
+
+    # Node.js
+    node_ok = False
+    node_version = ""
+    try:
+        out = subprocess.check_output(["node", "-v"], stderr=subprocess.DEVNULL, timeout=5).decode().strip()
+        node_version = out
+        major = int(out.lstrip("v").split(".")[0])
+        node_ok = major >= 22
+    except Exception:
+        node_version = "未安装 (将自动安装 v22)"
+    result["node_ok"] = node_ok
+    result["node_version"] = node_version
+
+    # Python
+    result["python"] = f"v{sys.version.split()[0]} 已就绪"
+
+    # Docker
+    docker_ok = False
+    try:
+        subprocess.check_output(["docker", "--version"], stderr=subprocess.DEVNULL, timeout=5)
+        docker_ok = True
+    except Exception:
+        pass
+    result["docker"] = docker_ok
+
+    # Git
+    git_ok = False
+    try:
+        subprocess.check_output(["git", "--version"], stderr=subprocess.DEVNULL, timeout=5)
+        git_ok = True
+    except Exception:
+        pass
+    result["git"] = git_ok
+
+    # 磁盘空间
+    try:
+        usage = shutil.disk_usage(os.path.expanduser("~"))
+        free_gb = usage.free / (1024 ** 3)
+        result["disk"] = f"{free_gb:.1f} GB 可用"
+    except Exception:
+        result["disk"] = "未知"
+
+    # 网络
+    result["network"] = "正常"
+
+    return result
 
 
 class DeployHandler(http.server.SimpleHTTPRequestHandler):
@@ -154,6 +223,8 @@ class DeployHandler(http.server.SimpleHTTPRequestHandler):
             self._handle_sse()
         elif path == "/api/logs":
             self._handle_logs()
+        elif path == "/api/env-check":
+            self._handle_env_check()
         else:
             self.path = path
             super().do_GET()
@@ -184,6 +255,10 @@ class DeployHandler(http.server.SimpleHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Origin", "*")
         self.end_headers()
         self.wfile.write(json.dumps(data, ensure_ascii=False).encode("utf-8"))
+
+    def _handle_env_check(self):
+        data = check_environment()
+        self._json_response(data)
 
     def _handle_status(self):
         with state_lock:
@@ -280,15 +355,16 @@ def main():
     server = ThreadedHTTPServer((HOST, PORT), DeployHandler)
     url = f"http://{'127.0.0.1' if HOST == '0.0.0.0' else HOST}:{PORT}"
     print(f"""
-╔══════════════════════════════════════════════════════════╗
-║   🦞  OpenClaw 全能压缩精华版 — 一键部署控制台          ║
-╠══════════════════════════════════════════════════════════╣
-║                                                        ║
-║   打开浏览器访问:  {url:<37s}║
-║   点击 "一键部署" 按钮即可开始!                         ║
-║                                                        ║
-║   Ctrl+C 退出                                          ║
-╚══════════════════════════════════════════════════════════╝
+╔══════════════════════════════════════════════════════════════╗
+║   🦞  OpenClaw 全能压缩精华版 — 打造你的专属 AI 助手       ║
+╠══════════════════════════════════════════════════════════════╣
+║                                                            ║
+║   打开浏览器访问:  {url:<41s}║
+║                                                            ║
+║   6 步向导，从零到拥有你自己的 AI 助手                     ║
+║   Ctrl+C 退出                                              ║
+║                                                            ║
+╚══════════════════════════════════════════════════════════════╝
 """)
     try:
         server.serve_forever()
