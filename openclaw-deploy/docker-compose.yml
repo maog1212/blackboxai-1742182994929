@@ -1,0 +1,43 @@
+version: "3.8"
+
+services:
+  # OpenClaw Gateway - Core AI Assistant Engine
+  openclaw:
+    image: 1186258278/openclaw-zh:latest
+    container_name: openclaw-gateway
+    ports:
+      - "${GATEWAY_PORT:-18789}:18789"
+    volumes:
+      - openclaw-data:/root/.openclaw
+    environment:
+      - TZ=Asia/Shanghai
+    restart: unless-stopped
+    command: openclaw gateway run
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:18789/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+  # ClawApp - Mobile-Friendly Web UI (WebSocket Proxy)
+  clawapp:
+    build:
+      context: ./clawapp
+      dockerfile: Dockerfile
+    container_name: openclaw-mobile-ui
+    ports:
+      - "${MOBILE_PORT:-3210}:3210"
+    environment:
+      - PROXY_TOKEN=${PROXY_TOKEN:-openclaw2024}
+      - OPENCLAW_GATEWAY_URL=ws://openclaw:18789
+      - OPENCLAW_GATEWAY_TOKEN=${GATEWAY_TOKEN}
+      - TZ=Asia/Shanghai
+    depends_on:
+      openclaw:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  openclaw-data:
+    driver: local

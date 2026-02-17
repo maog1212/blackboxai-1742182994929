@@ -1,0 +1,13 @@
+{
+  "name": "openclaw-mobile-ui",
+  "version": "1.0.0",
+  "description": "Mobile-friendly web UI for OpenClaw AI Assistant",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "build": "echo 'No build step needed'"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
